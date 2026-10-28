@@ -8,6 +8,14 @@ data:
   raw_csv: data/raw/train.csv
   history_path: data/processed/history.parquet        # 2013-01-01 .. 2017-09-30
   production_path: data/processed/production.parquet  # 2017-10-01 .. 2017-12-31 (held back)
+  features_path: data/processed/features.parquet
+  n_stores: 10
+  n_items: 50
+
+features:
+  horizon: 7                # forecast up to 7 days ahead -> every feature uses data >= 7 days old
+  lags: [7, 14, 28]         # must all be >= horizon
+  rolling_windows: [7, 28]  # rolling means of sales, shifted by `horizon` first
 
 dates:
   start: "2013-01-01"
