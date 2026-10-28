@@ -1,0 +1,27 @@
+# Python / uv
+.venv/
+retail_venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Data (large, re-downloadable) — keep folder placeholders only
+data/raw/*
+data/processed/*
+!data/**/.gitkeep
+
+# MLflow local state (sqlite backend + artifacts)
+mlflow.db
+mlartifacts/
+mlruns/
+
+# Secrets — never commit
+.env
+kaggle.json
+*credentials*.json
+*service-account*.json
+
+# Airflow runtime
+logs/

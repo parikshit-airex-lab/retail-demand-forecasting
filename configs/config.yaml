@@ -1,0 +1,21 @@
+# Single source of truth for paths, dates and parameters.
+# Paths are relative to the project root.
+
+seed: 42
+
+data:
+  source: csv                       # csv | bigquery (bigquery added in Phase 4)
+  raw_csv: data/raw/train.csv
+  history_path: data/processed/history.parquet        # 2013-01-01 .. 2017-09-30
+  production_path: data/processed/production.parquet  # 2017-10-01 .. 2017-12-31 (held back)
+
+dates:
+  start: "2013-01-01"
+  end: "2017-12-31"
+  validation_start: "2017-07-01"    # last 3 months of the training period
+  production_start: "2017-10-01"    # last 3 months of the dataset = "new production data"
+
+gcp:
+  project_id: retail-forecast-513013
+  dataset: retail
+  table: sales
