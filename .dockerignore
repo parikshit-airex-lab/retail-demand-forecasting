@@ -1,0 +1,14 @@
+# Keep the build context small: only pyproject/uv.lock, configs/ and src/ are needed
+.git
+retail_venv
+.venv
+data
+mlflow.db
+mlartifacts
+mlflow_server.log
+reports
+notebooks
+tests
+**/__pycache__
+.ruff_cache
+.pytest_cache

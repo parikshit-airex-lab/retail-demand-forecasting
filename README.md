@@ -36,3 +36,17 @@ curl -X POST localhost:8000/predict -H "Content-Type: application/json" \
 ```
 Interactive docs: http://localhost:8000/docs. Forecasts are possible up to 7 days after the last known
 sales date (2017-12-31 → 2018-01-07).
+
+## Docker (step 6)
+
+API + MLflow server in containers, using the same `mlflow.db`, `mlartifacts/` and `data/processed/`.
+Stop any local MLflow/uvicorn on ports 5000/8000 first.
+
+```bash
+cd docker
+printf "UID=$(id -u)\nGID=$(id -g)\n" > .env   # once: containers write files as you, not root
+docker compose up --build                       # Ctrl+C to stop, or add -d to run in background
+curl -X POST localhost:8000/predict -H "Content-Type: application/json" \
+  -d '{"store": 3, "item": 17, "date": "2018-01-05"}'
+docker compose down
+```

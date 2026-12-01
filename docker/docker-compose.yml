@@ -1,0 +1,45 @@
+# API + MLflow tracking server.
+# Run from this folder:  docker compose up --build      Stop:  docker compose down
+name: retail-forecast
+
+services:
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.17.2   # same MLflow version as uv.lock
+    user: "${UID:-1000}:${GID:-1000}"     # write mlflow.db / mlartifacts as you, not root
+    command: >
+      mlflow server
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --artifacts-destination /mlflow/mlartifacts
+      --host 0.0.0.0 --port 5000
+      --allowed-hosts mlflow:*,localhost:*,127.0.0.1:*
+    volumes:
+      # the same runs and registry as the local server
+      - ../mlflow.db:/mlflow/mlflow.db
+      - ../mlartifacts:/mlflow/mlartifacts
+    ports:
+      - "127.0.0.1:5000:5000"             # reachable from Pascal only (VS Code forwards it)
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: ..                         # project root, so the image can copy src/ and uv.lock
+      dockerfile: docker/Dockerfile
+    image: retail-forecast-api
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000   # service name = hostname on the compose network
+    volumes:
+      - ../data/processed:/app/data/processed:ro
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      mlflow:
+        condition: service_healthy        # wait until MLflow answers /health
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 30                         # model download + data load take ~10-20 s
