@@ -55,12 +55,17 @@ def load_champion(cfg: dict[str, Any]) -> tuple[Any, str]:
     return model, version.version
 
 
+def split_by_series(sales: pd.DataFrame) -> dict[tuple[int, int], pd.DataFrame]:
+    """One DataFrame per (store, item) for fast lookup."""
+    return {key: group.reset_index(drop=True) for key, group in sales.groupby(["store", "item"])}
+
+
 def load_sales(cfg: dict[str, Any]) -> dict[tuple[int, int], pd.DataFrame]:
-    """All known daily sales, split per (store, item) for fast lookup."""
+    """All known daily sales (history + production), split per series."""
     sales = pd.concat(
         [pd.read_parquet(resolve(cfg["data"][key])) for key in ["history_path", "production_path"]]
     )
-    return {key: group.reset_index(drop=True) for key, group in sales.groupby(["store", "item"])}
+    return split_by_series(sales)
 
 
 def features_for_day(series: pd.DataFrame, day: dt.date, cfg: dict[str, Any]) -> pd.DataFrame:

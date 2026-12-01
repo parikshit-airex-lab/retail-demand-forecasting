@@ -37,6 +37,15 @@ curl -X POST localhost:8000/predict -H "Content-Type: application/json" \
 Interactive docs: http://localhost:8000/docs. Forecasts are possible up to 7 days after the last known
 sales date (2017-12-31 → 2018-01-07).
 
+## Data quality and tests (steps 7–8)
+
+```bash
+python -m src.validate                                   # Great Expectations gate; exit 1 on failure
+python -m src.validate --file data/corrupted/nulls.parquet
+pytest -v                                                # 24 tests, ~6 s, no MLflow/real data needed
+ruff check src tests
+```
+
 ## Docker (step 6)
 
 API + MLflow server in containers, using the same `mlflow.db`, `mlartifacts/` and `data/processed/`.

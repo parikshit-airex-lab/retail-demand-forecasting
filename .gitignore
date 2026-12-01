@@ -10,6 +10,7 @@ __pycache__/
 # Data (large, re-downloadable) — keep folder placeholders only
 data/raw/*
 data/processed/*
+data/corrupted/
 !data/**/.gitkeep
 
 # MLflow local state (sqlite backend + artifacts)
