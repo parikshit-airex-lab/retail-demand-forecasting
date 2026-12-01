@@ -1,0 +1,22 @@
+# Airflow image + a separate virtual environment with the project's pinned dependencies.
+# Airflow's own Python env has different versions (e.g. pandas 3.x), so pipeline tasks run
+# with /opt/project-venv/bin/python and both sets of pins stay intact.
+# Code, configs and data are mounted at runtime (see docker-compose.yml).
+FROM apache/airflow:3.3.2-python3.11
+
+USER root
+# LightGBM needs the OpenMP runtime
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=ghcr.io/astral-sh/uv:0.12.21 /uv /usr/local/bin/uv
+
+ENV UV_PROJECT_ENVIRONMENT=/opt/project-venv \
+    UV_PYTHON_DOWNLOADS=never \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy
+WORKDIR /opt/project
+COPY pyproject.toml uv.lock .python-version ./
+RUN uv sync --frozen --no-dev
+
+USER airflow
+WORKDIR /opt/airflow

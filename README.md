@@ -17,9 +17,9 @@ python -m src.features   # step 2: lag / rolling / calendar features -> data/pro
 ## MLflow (steps 3–4)
 
 ```bash
-# terminal 1: tracking server (runs in DB mlflow.db, files in mlartifacts/)
-mlflow server --backend-store-uri sqlite:///mlflow.db --artifacts-destination ./mlartifacts \
-  --host 127.0.0.1 --port 5000
+# terminal 1: tracking server (runs in mlflow_data/mlflow.db, files in mlflow_data/mlartifacts/)
+mlflow server --backend-store-uri sqlite:///mlflow_data/mlflow.db \
+  --artifacts-destination ./mlflow_data/mlartifacts --host 127.0.0.1 --port 5000
 
 # terminal 2
 python -m src.train      # baseline vs LightGBM, logged to MLflow
@@ -48,7 +48,7 @@ ruff check src tests
 
 ## Docker (step 6)
 
-API + MLflow server in containers, using the same `mlflow.db`, `mlartifacts/` and `data/processed/`.
+MLflow server + API + Airflow in containers, using the same `mlflow_data/`, `data/` and `src/`.
 Stop any local MLflow/uvicorn on ports 5000/8000 first.
 
 ```bash

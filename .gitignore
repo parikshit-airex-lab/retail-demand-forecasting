@@ -14,8 +14,7 @@ data/corrupted/
 !data/**/.gitkeep
 
 # MLflow local state (sqlite backend + artifacts)
-mlflow.db
-mlartifacts/
+mlflow_data/
 mlruns/
 mlflow_server.log
 

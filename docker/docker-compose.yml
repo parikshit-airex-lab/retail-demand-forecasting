@@ -1,11 +1,11 @@
-# API + MLflow tracking server.
+# MLflow tracking server + forecast API + Airflow (weekly retraining).
 # Run from this folder:  docker compose up --build      Stop:  docker compose down
 name: retail-forecast
 
 services:
   mlflow:
     image: ghcr.io/mlflow/mlflow:v3.17.2   # same MLflow version as uv.lock
-    user: "${UID:-1000}:${GID:-1000}"     # write mlflow.db / mlartifacts as you, not root
+    user: "${UID:-1000}:${GID:-1000}"     # write mlflow_data/ as you, not root
     command: >
       mlflow server
       --backend-store-uri sqlite:////mlflow/mlflow.db
@@ -13,9 +13,9 @@ services:
       --host 0.0.0.0 --port 5000
       --allowed-hosts mlflow:*,localhost:*,127.0.0.1:*
     volumes:
-      # the same runs and registry as the local server
-      - ../mlflow.db:/mlflow/mlflow.db
-      - ../mlartifacts:/mlflow/mlartifacts
+      # the same runs and registry as the local server. Mount the folder, not just the .db file:
+      # SQLite writes a journal file next to the database, so the folder must be writable.
+      - ../mlflow_data:/mlflow
     ports:
       - "127.0.0.1:5000:5000"             # reachable from Pascal only (VS Code forwards it)
     healthcheck:
@@ -43,3 +43,33 @@ services:
       interval: 5s
       timeout: 3s
       retries: 30                         # model download + data load take ~10-20 s
+
+  airflow:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.airflow
+    image: retail-forecast-airflow
+    command: standalone                   # scheduler + DAG processor + UI in one container (dev mode)
+    user: "${UID:-50000}:0"               # official image supports any UID with group 0
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_DISABLE_AGENT_HINT: "1"
+      GX_ANALYTICS_ENABLED: "False"
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DEFAULT_TIMEZONE: Asia/Kolkata
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: admin:admin   # user "admin", role admin
+    volumes:
+      - airflow-home:/opt/airflow         # Airflow's DB, logs and generated password survive restarts
+      - ../dags:/opt/airflow/dags:ro
+      - ../src:/opt/project/src:ro        # same code as you run by hand
+      - ../configs:/opt/project/configs:ro
+      - ../data:/opt/project/data         # ingest reads raw/, writes processed/
+      - ../reports:/opt/project/reports   # train writes the feature-importance plot
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      mlflow:
+        condition: service_healthy
+
+volumes:
+  airflow-home:

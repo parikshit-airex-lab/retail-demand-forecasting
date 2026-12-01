@@ -3,9 +3,9 @@
 retail_venv
 .venv
 data
-mlflow.db
-mlartifacts
+mlflow_data
 mlflow_server.log
+dags
 reports
 notebooks
 tests
