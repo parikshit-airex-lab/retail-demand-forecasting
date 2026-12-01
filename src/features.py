@@ -66,7 +66,8 @@ def model_input(df: pd.DataFrame, cfg: dict[str, Any]) -> pd.DataFrame:
 def build_features(sales: pd.DataFrame, cfg: dict[str, Any]) -> pd.DataFrame:
     """Return date, features and target (store/item stay integers; see model_input).
 
-    Rows without full lag history are dropped."""
+    Rows without full lag history are dropped. The target may be NaN (future dates when serving).
+    """
     fcfg = cfg["features"]
     if min(fcfg["lags"]) < fcfg["horizon"]:
         raise ValueError("All lags must be >= horizon, otherwise features leak the future.")
@@ -76,9 +77,7 @@ def build_features(sales: pd.DataFrame, cfg: dict[str, Any]) -> pd.DataFrame:
     df = add_rolling_features(df, fcfg["rolling_windows"], fcfg["horizon"])
     df = add_calendar_features(df)
 
-    n_before = len(df)
-    df = df.dropna().reset_index(drop=True)
-    logger.info("Dropped %d warm-up rows without full lag history", n_before - len(df))
+    df = df.dropna(subset=feature_columns(cfg)).reset_index(drop=True)
     return df[["date"] + feature_columns(cfg) + [TARGET]]
 
 
@@ -93,6 +92,7 @@ def split_train_valid(
 def run(cfg: dict[str, Any]) -> None:
     history = pd.read_parquet(resolve(cfg["data"]["history_path"]))
     features = build_features(history, cfg)
+    logger.info("Dropped %d warm-up rows without full lag history", len(history) - len(features))
 
     train, valid = split_train_valid(features, cfg["dates"]["validation_start"])
     for name, part in [("train", train), ("valid", valid)]:

@@ -16,6 +16,7 @@ data/processed/*
 mlflow.db
 mlartifacts/
 mlruns/
+mlflow_server.log
 
 # Secrets — never commit
 .env

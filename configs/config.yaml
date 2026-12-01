@@ -30,6 +30,13 @@ model:
 reports:
   feature_importance: reports/feature_importance.png
 
+mlflow:
+  tracking_uri: http://localhost:5000   # overridden by the MLFLOW_TRACKING_URI env var (Docker/Airflow)
+  experiment: store-demand-forecasting
+  model_name: store_demand_forecaster
+  alias: champion
+  selection_metric: smape               # lower is better; picks the champion
+
 dates:
   start: "2013-01-01"
   end: "2017-12-31"

@@ -11,4 +11,28 @@ uv venv retail_venv --python 3.11   # create an empty virtual environment
 source retail_venv/bin/activate
 uv sync --active                    # install the exact pinned deps from uv.lock into it
 python -m src.ingest     # step 1: data/raw/train.csv -> data/processed/{history,production}.parquet
+python -m src.features   # step 2: lag / rolling / calendar features -> data/processed/features.parquet
 ```
+
+## MLflow (steps 3–4)
+
+```bash
+# terminal 1: tracking server (runs in DB mlflow.db, files in mlartifacts/)
+mlflow server --backend-store-uri sqlite:///mlflow.db --artifacts-destination ./mlartifacts \
+  --host 127.0.0.1 --port 5000
+
+# terminal 2
+python -m src.train      # baseline vs LightGBM, logged to MLflow
+python -m src.register   # best run -> store_demand_forecaster@champion
+```
+UI: http://localhost:5000
+
+## Serving API (step 5)
+
+```bash
+uvicorn src.serve.app:app --host 127.0.0.1 --port 8000   # needs the MLflow server running
+curl -X POST localhost:8000/predict -H "Content-Type: application/json" \
+  -d '{"store": 3, "item": 17, "date": "2018-01-05"}'
+```
+Interactive docs: http://localhost:8000/docs. Forecasts are possible up to 7 days after the last known
+sales date (2017-12-31 → 2018-01-07).
