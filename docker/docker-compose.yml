@@ -1,4 +1,4 @@
-# MLflow tracking server + forecast API + Airflow (weekly retraining).
+# MLflow tracking server + forecast API + Airflow (weekly retraining) + git-sync.
 # Run from this folder:  docker compose up --build      Stop:  docker compose down
 name: retail-forecast
 
@@ -58,11 +58,12 @@ services:
       AIRFLOW__CORE__LOAD_EXAMPLES: "False"
       AIRFLOW__CORE__DEFAULT_TIMEZONE: Asia/Kolkata
       AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: admin:admin   # user "admin", role admin
+      # Code and DAGs come from GitHub's main branch (git-sync), not from your working copy
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/project-git/repo/dags
+      DATA_ROOT: /opt/project             # src/utils.py resolves data/ and reports/ here
     volumes:
       - airflow-home:/opt/airflow         # Airflow's DB, logs and generated password survive restarts
-      - ../dags:/opt/airflow/dags:ro
-      - ../src:/opt/project/src:ro        # same code as you run by hand
-      - ../configs:/opt/project/configs:ro
+      - git-repo:/opt/project-git:ro      # filled by git-sync
       - ../data:/opt/project/data         # ingest reads raw/, writes processed/
       - ../reports:/opt/project/reports   # train writes the feature-importance plot
     ports:
@@ -70,6 +71,21 @@ services:
     depends_on:
       mlflow:
         condition: service_healthy
+      git-sync:
+        condition: service_started
+
+  git-sync:
+    image: registry.k8s.io/git-sync/git-sync:v4.7.1
+    command:
+      - --repo=https://github.com/parikshit-airex-lab/retail-demand-forecasting.git  # public: no token
+      - --ref=main                        # only merged code (main is protected: PR + green CI)
+      - --period=300s                     # check GitHub every 5 minutes
+      - --depth=1                         # latest commit only, no history
+      - --link=repo                       # /git/repo -> current commit, switched in one step
+      - --max-failures=-1                 # keep retrying if GitHub is unreachable for a while
+    volumes:
+      - git-repo:/git
 
 volumes:
   airflow-home:
+  git-repo:
