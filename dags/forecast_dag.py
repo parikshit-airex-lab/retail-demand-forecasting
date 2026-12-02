@@ -9,8 +9,9 @@ import pendulum
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG, chain
 
-PROJECT_DIR = "/opt/project"  # src/, configs/, data/ are mounted here
+CODE_DIR = "/opt/project-git/repo"  # main branch synced from GitHub by git-sync (read-only)
 PYTHON = "/opt/project-venv/bin/python"  # venv built from uv.lock in Dockerfile.airflow
+# data/ and reports/ are mounted under DATA_ROOT=/opt/project (set in docker-compose.yml)
 STEPS = ["ingest", "validate", "features", "train", "register"]
 
 with DAG(
@@ -25,7 +26,7 @@ with DAG(
 ):
     chain(
         *[
-            BashOperator(task_id=step, bash_command=f"cd {PROJECT_DIR} && {PYTHON} -m src.{step}")
+            BashOperator(task_id=step, bash_command=f"cd {CODE_DIR} && {PYTHON} -m src.{step}")
             for step in STEPS
         ]
     )

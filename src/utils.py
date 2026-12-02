@@ -7,8 +7,11 @@ from typing import Any
 
 import yaml
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[1]  # where the code and configs/ live
 DEFAULT_CONFIG = PROJECT_ROOT / "configs" / "config.yaml"
+# Where relative data/report paths from the config are resolved. Same as PROJECT_ROOT by default;
+# Airflow sets DATA_ROOT because its code copy (synced from GitHub) is read-only and has no data.
+DATA_ROOT = Path(os.environ.get("DATA_ROOT", PROJECT_ROOT))
 
 
 def load_config(path: str | Path = DEFAULT_CONFIG) -> dict[str, Any]:
@@ -17,9 +20,9 @@ def load_config(path: str | Path = DEFAULT_CONFIG) -> dict[str, Any]:
 
 
 def resolve(path: str | Path) -> Path:
-    """Resolve a path from the config relative to the project root."""
+    """Resolve a data/report path from the config relative to DATA_ROOT."""
     path = Path(path)
-    return path if path.is_absolute() else PROJECT_ROOT / path
+    return path if path.is_absolute() else DATA_ROOT / path
 
 
 def tracking_uri(cfg: dict[str, Any]) -> str:
