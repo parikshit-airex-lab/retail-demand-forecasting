@@ -48,7 +48,7 @@ ruff check src tests
 
 ## Docker (step 6)
 
-MLflow server + API + Airflow in containers, using the same `mlflow_data/`, `data/` and `src/`.
+MLflow server + API + Airflow + git-sync in containers, using the same `mlflow_data/` and `data/`.
 Stop any local MLflow/uvicorn on ports 5000/8000 first.
 
 ```bash
@@ -59,3 +59,19 @@ curl -X POST localhost:8000/predict -H "Content-Type: application/json" \
   -d '{"store": 3, "item": 17, "date": "2018-01-05"}'
 docker compose down
 ```
+
+## Airflow, CI and deployment (steps 9–10)
+
+```
+dev branch ──push──► GitHub Actions (airflow_ci.yml): ruff + ruff format + pytest
+                     + DAG integrity (Airflow 3.3.2) + docker build api/airflow
+           ──PR──►   main (protected: PR required, all 3 CI jobs green)
+                     ──git-sync (every 5 min)──► Airflow on Pascal runs the merged code
+```
+
+- DAG `retail_demand_forecast`: ingest → validate → features → train → register, Mondays 06:00 IST,
+  `catchup=False`, `max_active_runs=1`. UI: http://localhost:8080 (user `admin`, password via
+  `docker compose logs airflow | grep "Password for user"`).
+- Airflow reads `dags/` and `src/` from the git-synced `main` branch, not from the working copy.
+  Changes to `pyproject.toml`, `uv.lock` or a Dockerfile still need `docker compose build airflow`.
+- Pause scheduling with the DAG toggle in the UI; stop everything with `docker compose down`.
