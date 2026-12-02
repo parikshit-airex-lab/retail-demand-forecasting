@@ -31,7 +31,10 @@ def load_sales(cfg: dict[str, Any]) -> pd.DataFrame:
     df = df[COLUMNS].sort_values(["store", "item", "date"]).reset_index(drop=True)
     logger.info(
         "Loaded %d rows from %s (%s to %s)",
-        len(df), source, df["date"].min().date(), df["date"].max().date(),
+        len(df),
+        source,
+        df["date"].min().date(),
+        df["date"].max().date(),
     )
     return df
 
@@ -52,7 +55,10 @@ def run(cfg: dict[str, Any]) -> None:
         frame.to_parquet(path, index=False)
         logger.info(
             "Wrote %d rows (%s to %s) to %s",
-            len(frame), frame["date"].min().date(), frame["date"].max().date(), path,
+            len(frame),
+            frame["date"].min().date(),
+            frame["date"].max().date(),
+            path,
         )
 
 

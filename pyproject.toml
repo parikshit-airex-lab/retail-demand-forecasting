@@ -37,7 +37,9 @@ line-length = 100
 target-version = "py311"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
+# E/F: pycodestyle + pyflakes errors, I: import order, UP: modern syntax, B: likely bugs,
+# AIR: Airflow rules (e.g. imports removed in Airflow 3, DAGs without an explicit schedule)
+select = ["E", "F", "I", "UP", "B", "AIR"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

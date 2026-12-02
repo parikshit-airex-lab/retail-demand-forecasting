@@ -54,8 +54,12 @@ def run(cfg: dict[str, Any]) -> ModelVersion:
     client.set_registered_model_alias(mcfg["model_name"], mcfg["alias"], version.version)
     logger.info(
         "%s@%s -> version %s (run %s, %s=%.3f)",
-        mcfg["model_name"], mcfg["alias"], version.version, best.info.run_id,
-        mcfg["selection_metric"], best.data.metrics[mcfg["selection_metric"]],
+        mcfg["model_name"],
+        mcfg["alias"],
+        version.version,
+        best.info.run_id,
+        mcfg["selection_metric"],
+        best.data.metrics[mcfg["selection_metric"]],
     )
     return version
 

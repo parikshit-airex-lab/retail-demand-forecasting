@@ -81,9 +81,7 @@ def build_features(sales: pd.DataFrame, cfg: dict[str, Any]) -> pd.DataFrame:
     return df[["date"] + feature_columns(cfg) + [TARGET]]
 
 
-def split_train_valid(
-    df: pd.DataFrame, validation_start: str
-) -> tuple[pd.DataFrame, pd.DataFrame]:
+def split_train_valid(df: pd.DataFrame, validation_start: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Time-based split: everything before validation_start is train, the rest is validation."""
     is_valid = df["date"] >= pd.Timestamp(validation_start)
     return df[~is_valid].reset_index(drop=True), df[is_valid].reset_index(drop=True)
@@ -98,7 +96,10 @@ def run(cfg: dict[str, Any]) -> None:
     for name, part in [("train", train), ("valid", valid)]:
         logger.info(
             "%s: %d rows (%s to %s)",
-            name, len(part), part["date"].min().date(), part["date"].max().date(),
+            name,
+            len(part),
+            part["date"].min().date(),
+            part["date"].max().date(),
         )
 
     path = resolve(cfg["data"]["features_path"])

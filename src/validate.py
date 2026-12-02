@@ -73,8 +73,11 @@ def validate_sales(df: pd.DataFrame, cfg: dict[str, Any], name: str) -> None:
         if check.success:
             logger.info("PASS %s: %s", name, label)
         else:
-            details = {k: v for k, v in check.result.items()
-                       if k in ("observed_value", "unexpected_count", "partial_unexpected_list")}
+            details = {
+                k: v
+                for k, v in check.result.items()
+                if k in ("observed_value", "unexpected_count", "partial_unexpected_list")
+            }
             logger.error("FAIL %s: %s %s", name, label, details)
             failures.append(label)
 

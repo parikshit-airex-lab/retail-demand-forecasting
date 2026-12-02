@@ -32,8 +32,9 @@ def mape(y: np.ndarray, pred: np.ndarray) -> float:
 def smape(y: np.ndarray, pred: np.ndarray) -> float:
     """Symmetric MAPE in %; a day with y = pred = 0 counts as zero error."""
     denom = np.abs(y) + np.abs(pred)
-    ratio = np.divide(2 * np.abs(y - pred), denom, out=np.zeros_like(denom, dtype=float),
-                      where=denom != 0)
+    ratio = np.divide(
+        2 * np.abs(y - pred), denom, out=np.zeros_like(denom, dtype=float), where=denom != 0
+    )
     return float(100 * np.mean(ratio))
 
 

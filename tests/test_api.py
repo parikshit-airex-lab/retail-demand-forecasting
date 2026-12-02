@@ -37,8 +37,11 @@ def test_predict_future_day_uses_sales_seven_days_earlier(client, sales):
     series = sales[(sales["store"] == 3) & (sales["item"] == 17)].set_index("date")["sales"]
     expected = series[pd.Timestamp("2017-02-26")]
     assert response.json() == {
-        "store": 3, "item": 17, "date": "2017-03-05",
-        "forecast": float(expected), "model_version": "test",
+        "store": 3,
+        "item": 17,
+        "date": "2017-03-05",
+        "forecast": float(expected),
+        "model_version": "test",
     }
 
 
@@ -59,10 +62,10 @@ def test_predict_unknown_store_is_404(client):
 @pytest.mark.parametrize(
     "body",
     [
-        {"store": "abc", "item": 17, "date": "2017-03-05"},   # not an integer
-        {"store": 0, "item": 17, "date": "2017-03-05"},       # below minimum id
-        {"store": 3, "item": 17, "date": "05-03-2017"},       # wrong date format
-        {"store": 3, "item": 17},                             # missing field
+        {"store": "abc", "item": 17, "date": "2017-03-05"},  # not an integer
+        {"store": 0, "item": 17, "date": "2017-03-05"},  # below minimum id
+        {"store": 3, "item": 17, "date": "05-03-2017"},  # wrong date format
+        {"store": 3, "item": 17},  # missing field
     ],
 )
 def test_predict_invalid_request_is_422(client, body):

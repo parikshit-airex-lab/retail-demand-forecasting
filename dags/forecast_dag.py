@@ -9,7 +9,7 @@ import pendulum
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG, chain
 
-PROJECT_DIR = "/opt/project"          # src/, configs/, data/ are mounted here
+PROJECT_DIR = "/opt/project"  # src/, configs/, data/ are mounted here
 PYTHON = "/opt/project-venv/bin/python"  # venv built from uv.lock in Dockerfile.airflow
 STEPS = ["ingest", "validate", "features", "train", "register"]
 

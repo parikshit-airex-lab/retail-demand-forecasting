@@ -1,0 +1,52 @@
+# CI: runs on every push and on pull requests into main.
+# Three jobs; a red job blocks the merge once branch protection is on (step 10b).
+name: airflow-ci
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read # the workflow only needs to read the code
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.12.21" # same uv as on Pascal
+      - name: Install Python 3.11 + exact dependencies from uv.lock
+        run: uv sync --frozen
+      - name: Lint (ruff, incl. Airflow AIR rules)
+        run: uv run ruff check src tests dags
+      - name: Formatting (ruff format)
+        run: uv run ruff format --check src tests dags
+      - name: Unit tests (features, data checks, API)
+        run: uv run pytest -v
+
+  dag-integrity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Airflow with its official version constraints
+        run: >
+          pip install "apache-airflow==3.3.2" pytest
+          --constraint https://raw.githubusercontent.com/apache/airflow/constraints-3.3.2/constraints-3.11.txt
+      - name: DAG integrity test
+        run: pytest tests/test_dag.py --noconftest -v
+
+  docker-build:
+    needs: [lint-and-test, dag-integrity] # only build images for code that passed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API image
+        run: docker build -f docker/Dockerfile -t retail-forecast-api:ci .
+      - name: Build Airflow image
+        run: docker build -f docker/Dockerfile.airflow -t retail-forecast-airflow:ci .
