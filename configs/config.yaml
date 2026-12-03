@@ -36,6 +36,15 @@ model:
 reports:
   feature_importance: reports/feature_importance.png
 
+monitoring:                 # src/monitor.py (Evidently): validation period vs production period
+  # month / week_of_year are left out: the two periods cover different months by definition,
+  # so those columns would always "drift". store / item are the same 500 series in both.
+  drift_columns: [lag_7, lag_14, lag_28, rolling_mean_7, rolling_mean_28, day_of_week, sales, prediction]
+  max_smape_increase: 0.10  # retraining recommended if production SMAPE > validation SMAPE x 1.10
+  drift_report: reports/data_drift.html
+  regression_report: reports/regression.html
+  summary: reports/monitoring_summary.json
+
 mlflow:
   tracking_uri: http://localhost:5000   # overridden by the MLFLOW_TRACKING_URI env var (Docker/Airflow)
   experiment: store-demand-forecasting

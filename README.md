@@ -42,7 +42,7 @@ sales date (2017-12-31 → 2018-01-07).
 ```bash
 python -m src.validate                                   # Great Expectations gate; exit 1 on failure
 python -m src.validate --file data/corrupted/nulls.parquet
-pytest -v                     # 29 tests, ~15 s, no MLflow/real data/GCP needed (Spark needs Java)
+pytest -v                     # 32 tests, ~20 s, no MLflow/real data/GCP needed (Spark needs Java)
 ruff check src tests
 ```
 
@@ -56,7 +56,7 @@ give the same 850,000 rows × 12 columns.
 
 ```bash
 # once: Java 17+ on PATH (JAVA_HOME set) and the optional spark dependency group
-uv sync --active --group spark --group gcp   # plain `uv sync` would remove both optional groups
+uv sync --active --group spark --group gcp --group monitor   # plain `uv sync` removes these groups
 python -m src.features_spark   # -> data/processed/features_spark/ (a folder of part files)
 ```
 At this size pandas is faster (0.5 s vs ~7 s, mostly Spark's fixed start-up and scheduling
@@ -72,12 +72,34 @@ Authentication uses Application Default Credentials; no key file exists in the p
 
 ```bash
 gcloud auth application-default login --no-launch-browser   # once; stores ~/.config/gcloud/...
-uv sync --active --group spark --group gcp
+uv sync --active --group spark --group gcp --group monitor
 python -m src.bigquery upload              # data/raw/train.csv -> BigQuery (load job)
 python -m src.bigquery features            # SQL features == pandas features, else error
 python -m src.ingest --source bigquery     # step 1 reading from BigQuery instead of the CSV
 ```
 Sandbox tables expire 60 days after upload; run `upload` again if the table is gone.
+
+## Monitoring with Evidently (step 13)
+
+Compares the champion on two periods it never trained on: **reference** = validation
+(2017-07-01 → 09-30) and **current** = held-back production data (2017-10-01 → 12-31).
+
+```bash
+uv sync --active --group spark --group gcp --group monitor
+python -m src.monitor    # needs the MLflow server; writes reports/data_drift.html,
+                         # reports/regression.html and reports/monitoring_summary.json
+```
+
+| | Reference (Jul–Sep) | Current (Oct–Dec) |
+|---|---|---|
+| SMAPE | 11.06 | 12.53 (+13.3%) |
+| MAPE | 11.26 | 12.83 |
+| RMSE | 8.57 | 7.72 |
+
+- Drift in 7 of 8 columns (all lags, rolling means, sales and predictions; not `day_of_week`):
+  sales are seasonally lower in Q4, so every sales-based feature shifts.
+- RMSE falls although the model got worse: RMSE is in sales units and Q4 sales are smaller.
+  The decision therefore uses SMAPE (scale-free): +13.3% > +10% limit → retraining recommended.
 
 ## Docker (step 6)
 

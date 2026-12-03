@@ -22,13 +22,13 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           version: "0.12.21" # same uv as on Pascal
-      - name: Install Python 3.11 + exact dependencies from uv.lock (incl. spark and gcp groups)
-        run: uv sync --frozen --group spark --group gcp
+      - name: Install Python 3.11 + exact dependencies from uv.lock (incl. the optional groups)
+        run: uv sync --frozen --group spark --group gcp --group monitor
       - name: Lint (ruff, incl. Airflow AIR rules)
         run: uv run ruff check src tests dags
       - name: Formatting (ruff format)
         run: uv run ruff format --check src tests dags
-      - name: Unit tests (features, Spark = pandas, data checks, API)
+      - name: Unit tests (features, Spark = pandas, BigQuery SQL, data checks, API, monitoring)
         run: uv run pytest -v
 
   dag-integrity:
