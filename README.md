@@ -220,22 +220,24 @@ different months by definition.
 
 ## Screenshots
 
-<!-- Add the images to docs/images/ and remove the comment markers around each line. -->
-| View | File |
-|---|---|
-| MLflow: baseline vs LightGBM runs | `docs/images/mlflow_runs.png` |
-| MLflow: registry with `@champion` alias | `docs/images/mlflow_registry.png` |
-| FastAPI `/docs` with a forecast | `docs/images/api_docs.png` |
-| Airflow: successful DAG run (graph view) | `docs/images/airflow_dag.png` |
-| GitHub Actions: three green jobs | `docs/images/ci.png` |
-| Evidently: data drift report | `docs/images/drift_report.png` |
+**MLflow run of the champion:** LightGBM metrics next to the seasonal-naive baseline, parameters,
+and the registered model version.
+![MLflow run with metrics and parameters](docs/images/mlflow_runs.png)
 
-<!-- ![MLflow runs](docs/images/mlflow_runs.png) -->
-<!-- ![MLflow registry](docs/images/mlflow_registry.png) -->
-<!-- ![FastAPI docs](docs/images/api_docs.png) -->
-<!-- ![Airflow DAG](docs/images/airflow_dag.png) -->
-<!-- ![CI](docs/images/ci.png) -->
-<!-- ![Drift report](docs/images/drift_report.png) -->
+**MLflow model registry:** four versions, the alias `champion` on version 4.
+![MLflow registry with champion alias](docs/images/mlflow_registry.png)
+
+**FastAPI `/docs`:** a forecast request answered by the champion (version 4).
+![FastAPI predict request and response](docs/images/api_docs.png)
+
+**Airflow:** a successful run of the weekly DAG, ingest → validate → features → train → register.
+![Airflow DAG run graph](docs/images/airflow_dag.png)
+
+**GitHub Actions:** lint and tests, DAG integrity, then Docker builds.
+![GitHub Actions CI run](docs/images/ci.png)
+
+**Evidently data drift report:** validation period vs held-back production period.
+![Evidently data drift summary](docs/images/drift_report.png)
 
 ## Limitations and next steps
 
