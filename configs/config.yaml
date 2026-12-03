@@ -9,6 +9,7 @@ data:
   history_path: data/processed/history.parquet        # 2013-01-01 .. 2017-09-30
   production_path: data/processed/production.parquet  # 2017-10-01 .. 2017-12-31 (held back)
   features_path: data/processed/features.parquet
+  spark_features_path: data/processed/features_spark  # a folder: Spark writes one file per partition
   n_stores: 10
   n_items: 50
 
@@ -16,6 +17,11 @@ features:
   horizon: 7                # forecast up to 7 days ahead -> every feature uses data >= 7 days old
   lags: [7, 14, 28]         # must all be >= horizon
   rolling_windows: [7, 28]  # rolling means of sales, shifted by `horizon` first
+
+spark:                      # src/features_spark.py (local mode = one JVM on this machine)
+  master: local[4]          # 4 worker threads; shared server, so not all cores
+  driver_memory: 4g
+  shuffle_partitions: 8     # default 200 is meant for clusters; too many tiny tasks locally
 
 model:
   # regression / poisson / tweedie / l1 all scored within 0.1 SMAPE on validation -> keep the simplest

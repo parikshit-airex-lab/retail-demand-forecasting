@@ -42,9 +42,26 @@ sales date (2017-12-31 → 2018-01-07).
 ```bash
 python -m src.validate                                   # Great Expectations gate; exit 1 on failure
 python -m src.validate --file data/corrupted/nulls.parquet
-pytest -v                                                # 24 tests, ~6 s, no MLflow/real data needed
+pytest -v                     # 26 tests, ~15 s, no MLflow/real data needed (Spark tests need Java)
 ruff check src tests
 ```
+
+## PySpark features (step 11)
+
+The same features as `src/features.py`, written with Spark window functions (`lag`, and averages
+over the rows from 34 to 7 days back within each store–item series). Spark runs in local mode
+(one JVM on this machine, 4 threads).
+`tests/test_features_spark.py` proves the output equals the pandas output; on the full history both
+give the same 850,000 rows × 12 columns.
+
+```bash
+# once: Java 17+ on PATH (JAVA_HOME set) and the optional spark dependency group
+uv sync --active --group spark
+python -m src.features_spark   # -> data/processed/features_spark/ (a folder of part files)
+```
+At this size pandas is faster (0.5 s vs ~7 s, mostly Spark's fixed start-up and scheduling
+cost); Spark pays off when the data no longer fits on one machine. PySpark is in its own
+dependency group, so the Docker images (`uv sync --no-dev`) don't install it.
 
 ## Docker (step 6)
 

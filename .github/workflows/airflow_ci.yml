@@ -15,16 +15,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4 # PySpark runs on the JVM (test_features_spark.py)
+        with:
+          distribution: temurin
+          java-version: "17" # same Java as on Pascal
       - uses: astral-sh/setup-uv@v6
         with:
           version: "0.12.21" # same uv as on Pascal
-      - name: Install Python 3.11 + exact dependencies from uv.lock
-        run: uv sync --frozen
+      - name: Install Python 3.11 + exact dependencies from uv.lock (incl. the spark group)
+        run: uv sync --frozen --group spark
       - name: Lint (ruff, incl. Airflow AIR rules)
         run: uv run ruff check src tests dags
       - name: Formatting (ruff format)
         run: uv run ruff format --check src tests dags
-      - name: Unit tests (features, data checks, API)
+      - name: Unit tests (features, Spark = pandas, data checks, API)
         run: uv run pytest -v
 
   dag-integrity:
