@@ -5,7 +5,8 @@ description = "Daily store-item demand forecasting with an end-to-end MLOps pipe
 readme = "README.md"
 requires-python = ">=3.11,<3.12"
 # Ranges here; exact versions are pinned in uv.lock (and exported to requirements.txt for Docker).
-# Later phases add: great-expectations, pyspark, google-cloud-bigquery, evidently.
+# PySpark, google-cloud-bigquery and evidently are in the optional `spark`, `gcp` and `monitor`
+# groups below, so the Docker images (uv sync --no-dev) don't install them.
 dependencies = [
     "pandas>=2.2,<3",
     "numpy>=1.26,<3",
@@ -27,6 +28,16 @@ dev = [
     "ruff>=0.5",
     "httpx>=0.27",  # needed by FastAPI's TestClient
     "ipykernel>=6",  # run notebooks/eda.ipynb in VS Code
+]
+gcp = [
+    "db-dtypes>=1.2",
+    "google-cloud-bigquery>=3.30,<4",
+]
+monitor = [
+    "evidently>=0.7,<1",
+]
+spark = [
+    "pyspark>=4,<5",
 ]
 
 [tool.uv]

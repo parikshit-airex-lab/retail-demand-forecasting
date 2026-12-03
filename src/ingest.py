@@ -1,6 +1,6 @@
 """Step 1 - Ingest: load raw daily sales and hold back the last months as "production" data.
 
-Run: python -m src.ingest [--config configs/config.yaml]
+Run: python -m src.ingest [--config configs/config.yaml] [--source csv|bigquery]
 """
 
 import argparse
@@ -25,6 +25,11 @@ def load_sales(cfg: dict[str, Any]) -> pd.DataFrame:
     source = cfg["data"]["source"]
     if source == "csv":
         df = read_csv(cfg["data"]["raw_csv"])
+    elif source == "bigquery":
+        # imported here: google-cloud-bigquery is in the optional `gcp` group, not in the images
+        from src.bigquery import get_client, read_sales
+
+        df = read_sales(get_client(cfg), cfg)
     else:
         raise ValueError(f"Unknown data source: {source!r}")
 
@@ -65,9 +70,13 @@ def run(cfg: dict[str, Any]) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default=DEFAULT_CONFIG)
+    parser.add_argument("--source", choices=["csv", "bigquery"], help="overrides data.source")
     args = parser.parse_args()
     setup_logging()
-    run(load_config(args.config))
+    cfg = load_config(args.config)
+    if args.source:
+        cfg["data"]["source"] = args.source
+    run(cfg)
 
 
 if __name__ == "__main__":

@@ -4,11 +4,12 @@
 seed: 42
 
 data:
-  source: csv                       # csv | bigquery (bigquery added in Phase 4)
+  source: csv                       # csv | bigquery (or: python -m src.ingest --source bigquery)
   raw_csv: data/raw/train.csv
   history_path: data/processed/history.parquet        # 2013-01-01 .. 2017-09-30
   production_path: data/processed/production.parquet  # 2017-10-01 .. 2017-12-31 (held back)
   features_path: data/processed/features.parquet
+  spark_features_path: data/processed/features_spark  # a folder: Spark writes one file per partition
   n_stores: 10
   n_items: 50
 
@@ -16,6 +17,11 @@ features:
   horizon: 7                # forecast up to 7 days ahead -> every feature uses data >= 7 days old
   lags: [7, 14, 28]         # must all be >= horizon
   rolling_windows: [7, 28]  # rolling means of sales, shifted by `horizon` first
+
+spark:                      # src/features_spark.py (local mode = one JVM on this machine)
+  master: local[4]          # 4 worker threads; shared server, so not all cores
+  driver_memory: 4g
+  shuffle_partitions: 8     # default 200 is meant for clusters; too many tiny tasks locally
 
 model:
   # regression / poisson / tweedie / l1 all scored within 0.1 SMAPE on validation -> keep the simplest
@@ -30,6 +36,15 @@ model:
 reports:
   feature_importance: reports/feature_importance.png
 
+monitoring:                 # src/monitor.py (Evidently): validation period vs production period
+  # month / week_of_year are left out: the two periods cover different months by definition,
+  # so those columns would always "drift". store / item are the same 500 series in both.
+  drift_columns: [lag_7, lag_14, lag_28, rolling_mean_7, rolling_mean_28, day_of_week, sales, prediction]
+  max_smape_increase: 0.10  # retraining recommended if production SMAPE > validation SMAPE x 1.10
+  drift_report: reports/data_drift.html
+  regression_report: reports/regression.html
+  summary: reports/monitoring_summary.json
+
 mlflow:
   tracking_uri: http://localhost:5000   # overridden by the MLFLOW_TRACKING_URI env var (Docker/Airflow)
   experiment: store-demand-forecasting
@@ -43,7 +58,8 @@ dates:
   validation_start: "2017-07-01"    # last 3 months of the training period
   production_start: "2017-10-01"    # last 3 months of the dataset = "new production data"
 
-gcp:
+gcp:                        # src/bigquery.py; auth = Application Default Credentials (no key files)
   project_id: retail-forecast-513013
+  location: US              # where BigQuery stores the dataset
   dataset: retail
-  table: sales
+  table: sales              # sandbox: tables expire 60 days after upload
