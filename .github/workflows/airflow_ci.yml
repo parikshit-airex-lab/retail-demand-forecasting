@@ -22,8 +22,8 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           version: "0.12.21" # same uv as on Pascal
-      - name: Install Python 3.11 + exact dependencies from uv.lock (incl. the spark group)
-        run: uv sync --frozen --group spark
+      - name: Install Python 3.11 + exact dependencies from uv.lock (incl. spark and gcp groups)
+        run: uv sync --frozen --group spark --group gcp
       - name: Lint (ruff, incl. Airflow AIR rules)
         run: uv run ruff check src tests dags
       - name: Formatting (ruff format)

@@ -42,7 +42,7 @@ sales date (2017-12-31 → 2018-01-07).
 ```bash
 python -m src.validate                                   # Great Expectations gate; exit 1 on failure
 python -m src.validate --file data/corrupted/nulls.parquet
-pytest -v                     # 26 tests, ~15 s, no MLflow/real data needed (Spark tests need Java)
+pytest -v                     # 29 tests, ~15 s, no MLflow/real data/GCP needed (Spark needs Java)
 ruff check src tests
 ```
 
@@ -56,12 +56,28 @@ give the same 850,000 rows × 12 columns.
 
 ```bash
 # once: Java 17+ on PATH (JAVA_HOME set) and the optional spark dependency group
-uv sync --active --group spark
+uv sync --active --group spark --group gcp   # plain `uv sync` would remove both optional groups
 python -m src.features_spark   # -> data/processed/features_spark/ (a folder of part files)
 ```
 At this size pandas is faster (0.5 s vs ~7 s, mostly Spark's fixed start-up and scheduling
 cost); Spark pays off when the data no longer fits on one machine. PySpark is in its own
 dependency group, so the Docker images (`uv sync --no-dev`) don't install it.
+
+## BigQuery (step 12)
+
+The sales table lives in BigQuery (`retail-forecast-513013.retail.sales`, free sandbox) and the
+features are also written as SQL window functions (`LAG`, `AVG ... ROWS BETWEEN 34 PRECEDING AND
+7 PRECEDING`), computed inside BigQuery and checked against the pandas features.
+Authentication uses Application Default Credentials; no key file exists in the project.
+
+```bash
+gcloud auth application-default login --no-launch-browser   # once; stores ~/.config/gcloud/...
+uv sync --active --group spark --group gcp
+python -m src.bigquery upload              # data/raw/train.csv -> BigQuery (load job)
+python -m src.bigquery features            # SQL features == pandas features, else error
+python -m src.ingest --source bigquery     # step 1 reading from BigQuery instead of the CSV
+```
+Sandbox tables expire 60 days after upload; run `upload` again if the table is gone.
 
 ## Docker (step 6)
 
